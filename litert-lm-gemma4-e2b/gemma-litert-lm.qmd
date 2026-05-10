@@ -1,0 +1,1443 @@
+---
+title: "Desplegando el potencial de Gemma con LiteRT-LM "
+subtitle: "Build with AI LATAM 2026"
+author: "@josephinoo"
+date: "2026-05-09"
+format:
+  revealjs:
+    theme: [white, streamlit-theme.scss]
+    transition: fade
+    transition-speed: fast
+    slide-number: c/t
+    progress: true
+    controls: true
+    controls-layout: bottom-right
+    footer: "Build with AI LATAM · Gemma + LiteRT-LM"
+    width: 1600
+    height: 900
+    margin: 0.05
+    min-scale: 0.1
+    max-scale: 0.9
+    highlight-style: github
+    code-line-numbers: false
+    code-copy: true
+    incremental: false
+    center-title-slide: true
+    auto-animate-easing: ease-in-out
+    auto-animate-unmatched: false
+    auto-animate-duration: 0.8
+    include-in-header:
+      text: |
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+        :root {
+          --blue:#1a73e8; --red:#ea4335; --yellow:#f9ab00; --green:#1e8e3e; --purple:#9334e6;
+          --bg:#ffffff; --panel:#ffffff; --panel2:#f8f9fa; --border:#e8eaed;
+          --text:#202124; --muted:#5f6368; --mono:'JetBrains Mono',monospace;
+        }
+        body, .reveal-viewport, .reveal, .slide-background { background-color: #ffffff !important; }
+        .box-accent { background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,.08); border:none; border-top:4px solid var(--blue); border-radius:8px; padding:.8em 1.2em; font-size:.82em; color:var(--text); margin:.4em 0; }
+        .box-green  { background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,.08); border:none; border-top:4px solid var(--green); border-radius:8px; padding:.8em 1.2em; font-size:.82em; color:var(--text); margin:.4em 0; }
+        .box-blue   { background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,.08); border:none; border-top:4px solid var(--blue); border-radius:8px; padding:.8em 1.2em; font-size:.82em; color:var(--text); margin:.4em 0; }
+        .box-yellow { background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,.08); border:none; border-top:4px solid var(--yellow); border-radius:8px; padding:.8em 1.2em; font-size:.82em; color:var(--text); margin:.4em 0; }
+        .box-muted  { background:var(--panel2); border:1px solid var(--border); border-left:3px solid var(--muted); border-radius:7px; padding:.55em 1em; font-size:.75em; color:var(--muted); margin:.4em 0; }
+        .text-muted { color:var(--muted); }
+        .fade-item  { animation:fadeUp .5s ease both; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:none} }
+        pre { background:var(--panel2)!important; border:1px solid var(--border); border-radius:7px; font-size:.63em!important; margin:.4em 0; }
+        pre code { font-family:var(--mono)!important; padding:.9em 1.1em!important; line-height:1.6; }
+        .split2 { display:grid; grid-template-columns:1fr 1fr; gap:1.2em; align-items:start; }
+        .split3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1em; align-items:start; }
+        .flow-steps { display:flex; flex-direction:column; gap:.4em; }
+        .fs-step { background:transparent; border:none; padding:.3em .5em; display:flex; align-items:flex-start; gap:.8em; }
+        .fs-num  { color:var(--blue); font-size:1.4em; font-weight:900; line-height:1; padding-top:.1em; }
+        .fs-text { font-size:.88em; color:var(--text); flex:1; line-height:1.4; }
+        .fs-step.ok .fs-num  { color:var(--green); }
+        .fs-step.bad .fs-num { color:var(--red); }
+        .fs-step.blu .fs-num { color:var(--blue); }
+        .fs-step.gld .fs-num { color:var(--yellow); }
+        .plat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.5em; margin:.5em 0; }
+        .plat-card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:.6em .4em; text-align:center; }
+        .plat-icon { font-size:1.4em; }
+        .plat-name { font-size:.65em; font-weight:700; color:var(--text); margin:.15em 0; }
+        .plat-api  { font-size:.56em; color:var(--muted); font-family:var(--mono); line-height:1.4; }
+        .bench-table { width:100%; border-collapse:collapse; font-size:.72em; font-family:var(--mono); }
+        .bench-table th { background:var(--panel2); color:var(--blue); padding:.4em .7em; text-align:left; border-bottom:1px solid var(--border); }
+        .bench-table td { padding:.35em .7em; border-bottom:1px solid var(--panel2); color:var(--text); }
+        .bench-best { color:#1e8e3e; font-weight:700; }
+        .bench-bad  { color:var(--muted); }
+        .model-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.6em; margin:.5em 0; }
+        .model-card { background:#ffffff; border:none; box-shadow:0 1px 3px rgba(0,0,0,.08); border-radius:8px; padding:.9em 1em; }
+        .mc-name  { font-size:.9em; font-weight:700; color:var(--blue); }
+        .mc-size  { font-size:.62em; color:var(--blue); margin:.1em 0; }
+        .mc-desc  { font-size:.62em; color:var(--muted); line-height:1.3; }
+        .summary-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:.7em; }
+        .sg-card   { background:#ffffff; border:none; box-shadow:0 1px 3px rgba(0,0,0,.08); border-radius:8px; padding:1em 1.2em; text-align:center; }
+        .sgc-icon  { font-size:1.8em; margin-bottom:.2em; }
+        .sgc-title { font-size:.82em; font-weight:700; color:var(--text); margin-bottom:.15em; }
+        .sgc-desc  { font-size:.68em; color:var(--muted); line-height:1.4; }
+        .tag-r { display:inline-block; background:rgba(234,67,53,.08); color:#d93025; border:1px solid rgba(234,67,53,.2); border-radius:20px; padding:.1em .6em; font-family:var(--mono); font-size:.78em; margin:.1em; }
+        .tag-g { display:inline-block; background:rgba(52,168,83,.08); color:#1e8e3e; border:1px solid rgba(52,168,83,.2); border-radius:20px; padding:.1em .6em; font-family:var(--mono); font-size:.78em; margin:.1em; }
+        .tag-b { display:inline-block; background:rgba(66,133,244,.08); color:#1a73e8; border:1px solid rgba(66,133,244,.2); border-radius:20px; padding:.1em .6em; font-family:var(--mono); font-size:.78em; margin:.1em; }
+        .tag-y { display:inline-block; background:rgba(251,188,4,.08); color:#b06000; border:1px solid rgba(251,188,4,.2); border-radius:20px; padding:.1em .6em; font-family:var(--mono); font-size:.78em; margin:.1em; }
+        /* Quant bar */
+        .quant-bar-wrap { margin:.5em 0; }
+        .quant-label { font-size:.72em; color:var(--muted); margin-bottom:.18em; font-family:var(--mono); display:flex; justify-content:space-between; }
+        .quant-track { background:#e8eaed; border-radius:20px; height:18px; width:100%; position:relative; overflow:hidden; }
+        .quant-fill  { height:100%; border-radius:20px; transition:width 1s ease; display:flex; align-items:center; padding-left:.6em; font-size:.65em; font-weight:700; color:#fff; font-family:var(--mono); white-space:nowrap; }
+        /* Skill cards */
+        .skill-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.6em; margin:.5em 0; }
+        .skill-card { background:#ffffff; box-shadow:0 1px 4px rgba(0,0,0,.1); border-radius:10px; padding:.8em .9em; border-top:3px solid var(--blue); }
+        .sc-icon  { font-size:1.3em; margin-bottom:.2em; }
+        .sc-title { font-size:.78em; font-weight:700; color:var(--text); }
+        .sc-desc  { font-size:.65em; color:var(--muted); line-height:1.3; margin-top:.15em; }
+        </style>
+title-slide-attributes:
+  data-background-color: "#ffffff"
+execute:
+  echo: true
+  eval: false
+---
+## El problema
+
+```{=html}
+<div class="split2" style="gap:2em;margin-top:.5em;">
+  <div>
+    <div style="font-size:.75em;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.6em;">IA en la nube hoy</div>
+    <div class="flow-steps">
+      <div class="fs-step bad">
+        <div class="fs-num">💸</div>
+        <div class="fs-text">10k usuarios/día → <strong>$200–500/mes</strong> en API · sin parar</div>
+      </div>
+      <div class="fs-step bad">
+        <div class="fs-num">⏳</div>
+        <div class="fs-text">Latencia de red en cada request</div>
+      </div>
+      <div class="fs-step bad">
+        <div class="fs-num">🔒</div>
+        <div class="fs-text">Datos del usuario en servidores ajenos</div>
+      </div>
+      <div class="fs-step bad">
+        <div class="fs-num">📵</div>
+        <div class="fs-text">Sin internet = sin IA</div>
+      </div>
+      <div class="fs-step bad">
+        <div class="fs-num">⚠️</div>
+        <div class="fs-text">Rate limits · caídas · dependencia del proveedor</div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div style="font-size:.75em;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.6em;">IA en el dispositivo</div>
+    <div class="flow-steps">
+      <div class="fs-step ok">
+        <div class="fs-num">✓</div>
+        <div class="fs-text">Costo marginal por inferencia: <strong style="color:#1e8e3e;">$0</strong></div>
+      </div>
+      <div class="fs-step ok">
+        <div class="fs-num">✓</div>
+        <div class="fs-text">Respuesta en milisegundos · sin red</div>
+      </div>
+      <div class="fs-step ok">
+        <div class="fs-num">✓</div>
+        <div class="fs-text">Datos que nunca salen del dispositivo</div>
+      </div>
+      <div class="fs-step ok">
+        <div class="fs-num">✓</div>
+        <div class="fs-text">100% offline</div>
+      </div>
+    </div>
+    <div class="box-accent" style="margin-top:.8em;">
+      💡 La combinación: <strong>Gemma 4</strong> + <strong>LiteRT-LM</strong>
+    </div>
+  </div>
+</div>
+```
+
+::: {.notes}
+"Vamos a ponernos en situación. Tienen una app con 10,000 usuarios diarios. Suena increíble, verdad? Lograste tracción, la gente usa tu producto, estás creciendo."
+
+"Y entonces llega la factura. Entre 200 y 500 dólares al mes solo en llamadas a la API. Eso son hasta 6,000 dólares al año. Sin escalar. Sin picos de tráfico."
+
+"Y no es solo el dinero. Cada request va a un servidor que no es tuyo. Los datos de tus usuarios viajan por internet. Si no tienes señal, no tienes IA."
+
+"Tres problemas que se repiten siempre: costo, privacidad y latencia."
+
+"¿Qué pasaría si el modelo corriera en el dispositivo del usuario? Sin internet. Sin servidor. Sin factura mensual. Ese es el juego al que jugamos hoy."
+
+TIMING: ~2.5 min
+:::
+
+---
+
+## ¿Qué es LiteRT?
+
+```{=html}
+<div class="split2" style="gap:1.8em;margin-top:.3em;">
+  <div>
+    <div class="box-blue" style="margin-bottom:.7em;">
+      <strong>LiteRT = TensorFlow Lite, renovado para la era de los LLMs</strong>
+    </div>
+    <div class="flow-steps">
+      <div class="fs-step blu">
+        <div class="fs-num">⚡</div>
+        <div class="fs-text"><strong>1.4x más rápido</strong> que TFLite en GPU</div>
+      </div>
+      <div class="fs-step blu">
+        <div class="fs-num">🔧</div>
+        <div class="fs-text">Aceleración por <strong>CPU · GPU · NPU</strong></div>
+      </div>
+      <div class="fs-step blu">
+        <div class="fs-num">🎯</div>
+        <div class="fs-text">Una sola API · todos los backends</div>
+      </div>
+      <div class="fs-step blu">
+        <div class="fs-num">🔄</div>
+        <div class="fs-text">Compatible con <strong>PyTorch · TensorFlow · JAX</strong></div>
+      </div>
+      <div class="fs-step blu">
+        <div class="fs-num">📷</div>
+        <div class="fs-text">Soporte multimodal: texto · visión · audio</div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div style="font-size:.75em;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5em;">Plataformas soportadas</div>
+     <img src="GPU_platform.original.png" alt="Platforms" style="width: 120%; height: auto; margin-top: 1em;">
+  </div>
+</div>
+```
+
+::: {.notes}
+"Para entender la solución necesitan saber qué es LiteRT. Y probablemente ya lo han usado sin saberlo."
+
+"LiteRT era TensorFlow Lite. Google lo rebautizó y lo convirtió en el framework oficial para inferencia on-device. Es lo que corre dentro de Google Photos, dentro de YouTube Shorts, y en millones de apps de Android hoy mismo."
+
+"¿Por qué importa? Porque es 1.4 veces más rápido que su predecesor en GPU. Soporta aceleración por CPU, GPU y NPU. Y toma un solo archivo y lo corre en Android, iOS, macOS, Windows, Linux, la web y hasta en una Raspberry Pi."
+
+"Un archivo. Todas las plataformas. Sin recompilar. Sin adaptar."
+
+"La imagen muestra exactamente qué backend de GPU usa cada plataforma. Android usa OpenCL y OpenGL. Apple usa Metal. Windows y Linux usan WebGPU."
+
+TIMING: ~2 min
+:::
+
+---
+
+## LiteRT-LM: el motor de los LLMs on-device
+
+```{=html}
+<div class="split2" style="gap:1.8em;margin-top:.4em;">
+  <div>
+    <div class="box-accent" style="margin-bottom:.7em;">
+      🧠 <strong>LiteRT-LM</strong> = LiteRT especializado en modelos de lenguaje<br>
+      <span style="font-size:.85em;color:var(--muted);">La misma infraestructura que corre Gemini Nano en Chrome y Pixel Watch</span>
+    </div>
+    <div style="margin:.4em 0;">
+      <span class="tag-g">Open source</span>
+      <span class="tag-b">Producción</span>
+      <span class="tag-y">Multiplataforma</span>
+      <span class="tag-r">LLM-native</span>
+    </div>
+    <div class="flow-steps" style="margin-top:.5em;">
+      <div class="fs-step ok">
+        <div class="fs-num">✓</div>
+        <div class="fs-text">KV-Cache · cuantización 2-bit y 4-bit</div>
+      </div>
+      <div class="fs-step ok">
+        <div class="fs-num">✓</div>
+        <div class="fs-text">Streaming token a token en tiempo real</div>
+      </div>
+      <div class="fs-step ok">
+        <div class="fs-num">✓</div>
+        <div class="fs-text">Conversación multi-turno con contexto</div>
+      </div>
+      <div class="fs-step ok">
+        <div class="fs-num">✓</div>
+        <div class="fs-text">Tool calling · visión · audio</div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div style="font-size:.75em;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5em;">El stack completo</div>
+    <img src="LLM_CUJ.original.png" alt="LLM Stack" style="width: 120%; height: auto; margin-top: 1em;">
+  </div>
+</div>
+```
+
+::: {.notes}
+"LiteRT-LM es la pieza específica para modelos de lenguaje grandes. Es LiteRT pero optimizado para generar texto token a token."
+
+"Y esto no es un proyecto experimental. Esta es la misma infraestructura que corre Gemini Nano dentro de Chrome y en los Pixel Watch. Google la usa en sus propios productos de producción."
+
+"¿Qué incluye? KV-Cache para eficiencia en memoria. Cuantización de 2 y 4 bits. Streaming token a token igual que ChatGPT. Conversación multi-turno. Tool calling. Visión. Audio."
+
+"Un formato. Un runtime. Todo el hardware."
+
+TIMING: ~2 min
+:::
+
+---
+
+## Gemma 4 — El modelo protagonista
+
+```{=html}
+<div class="split2" style="gap:2em;margin-top:.3em;">
+  <div>
+    <div class="box-green" style="margin-bottom:.6em;">
+      <strong>Gemma 4 E2B</strong> · 2.3B parámetros efectivos · Apache 2.0<br>
+      <span style="font-size:.85em;color:var(--muted);">Diseñado específicamente para teléfonos y dispositivos edge</span>
+    </div>
+    <div class="flow-steps">
+
+      <div class="fs-step ok">
+        <div class="fs-num">📊</div>
+        <div class="fs-text">E4B logra <strong>69.4% en MMLU-Pro</strong> · compite con modelos 10x su tamaño</div>
+      </div>
+      <div class="fs-step ok">
+        <div class="fs-num">💾</div>
+        <div class="fs-text">Corre en menos de <strong>1.5 GB de RAM</strong> · cualquier celular moderno</div>
+      </div>
+      <div class="fs-step ok">
+        <div class="fs-num">📦</div>
+        <div class="fs-text">~2.6 GB de descarga · formato <code>.litertlm</code> · costo único</div>
+      </div>
+      <div class="fs-step ok">
+        <div class="fs-num">🏗️</div>
+        <div class="fs-text">Arquitectura <strong>Per-Layer Embeddings</strong> · parámetros cargados bajo demanda</div>
+      </div>
+      <div class="fs-step ok">
+        <div class="fs-num">⚖️</div>
+        <div class="fs-text">Licencia <strong>Apache 2.0</strong> · primera vez en la familia Gemma · sin restricciones comerciales</div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div style="font-size:.75em;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5em;">La familia Gemma 4</div>
+
+    <div style="display:flex;flex-direction:column;gap:.5em;margin-bottom:.7em;">
+      <div style="background:var(--panel2);border-radius:8px;padding:.7em 1em;display:flex;align-items:center;gap:1em;">
+        <div style="font-size:1.3em;font-weight:900;color:var(--blue);font-family:var(--mono);width:40px;text-align:center;">E2B</div>
+        <div>
+          <div style="font-size:.75em;font-weight:700;color:var(--text);">Para teléfonos · <span style="color:var(--green);">← estamos aquí</span></div>
+          <div style="font-size:.62em;color:var(--muted);">2.3B efectivos · &lt;1.5 GB RAM · audio + visión + texto</div>
+        </div>
+      </div>
+      <div style="background:var(--panel2);border-radius:8px;padding:.7em 1em;display:flex;align-items:center;gap:1em;">
+        <div style="font-size:1.3em;font-weight:900;color:var(--blue);font-family:var(--mono);width:40px;text-align:center;">E4B</div>
+        <div>
+          <div style="font-size:.75em;font-weight:700;color:var(--text);">Para edge / laptops</div>
+          <div style="font-size:.62em;color:var(--muted);">4.5B efectivos · 69.4% MMLU-Pro · compite con modelos 10x mayores</div>
+        </div>
+      </div>
+      <div style="background:var(--panel2);border-radius:8px;padding:.7em 1em;display:flex;align-items:center;gap:1em;">
+        <div style="font-size:1.3em;font-weight:900;color:var(--blue);font-family:var(--mono);width:40px;text-align:center;">26B</div>
+        <div>
+          <div style="font-size:.75em;font-weight:700;color:var(--text);">MoE · para GPUs consumer</div>
+          <div style="font-size:.62em;color:var(--muted);">Solo 3.8B activos por token · 82.6% MMLU-Pro</div>
+        </div>
+      </div>
+      <div style="background:var(--panel2);border-radius:8px;padding:.7em 1em;display:flex;align-items:center;gap:1em;">
+        <div style="font-size:1.3em;font-weight:900;color:var(--blue);font-family:var(--mono);width:40px;text-align:center;">31B</div>
+        <div>
+          <div style="font-size:.75em;font-weight:700;color:var(--text);">Dense · máxima calidad</div>
+          <div style="font-size:.62em;color:var(--muted);">85.2% MMLU-Pro · 89.2% AIME 2026 · #3 Arena AI</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="box-accent">
+      🔑 Cuantización <strong>2-bit y 4-bit</strong> + Per-Layer Embeddings · misma inteligencia · 8x menos espacio
+    </div>
+  </div>
+</div>
+```
+
+::: {.notes}
+El modelo con el que vamos a trabajar hoy se llama Gemma 4 E2B. La E significa Edge — diseñado para correr en dispositivos — y 2B son los parámetros efectivos que necesita tener en RAM para funcionar."
+"Licencia Apache 2.0. Primera vez en la historia de la familia Gemma que salen con esta licencia. Significa úsenlo en producción, véndanlo, modifíquenlo, sin pedir permiso a nadie, sin restricciones comerciales."
+
+"Corre en menos de 1.5 GB de RAM. Su celular tiene más que eso, mucho más. La descarga son 2.6 GB, una sola vez. Y después de eso: cero costo por inferencia, para siempre."
+"La arquitectura que hace esto posible se llama Per-Layer Embeddings. En vez de cargar todos los parámetros en RAM al mismo tiempo, el runtime carga las capas de embeddings bajo demanda, una línea a la vez. Es como leer un libro de un millón de páginas teniendo solo 10 páginas en la mesa: el libro completo existe, pero solo tienes en RAM lo que necesitas en este momento."
+:::
+
+---
+
+## Cuantización: La metáfora de la fotografía 📸
+
+```{=html}
+<style>
+.foto-panel { display:flex; flex-direction:column; align-items:center; gap:12px; flex:1; min-width:0; }
+.foto-wrap { width:100%; aspect-ratio:1; border-radius:12px; overflow:hidden; border:1px solid var(--border); background:#fff; }
+.label-pill { font-size:.65em; font-weight:700; padding:4px 14px; border-radius:20px; white-space:nowrap; font-family:var(--mono); }
+.foto-stat { font-size:.6em; color:var(--muted); text-align:center; line-height:1.6; font-family:var(--mono); }
+.foto-stat strong { color:var(--text); font-weight:700; font-family:var(--sans); font-size:1.15em; display:block; margin-bottom:4px; }
+.foto-row { display:flex; gap:20px; width:100%; justify-content:center; align-items:flex-start; margin-top:1em; }
+.foto-divider { width:1px; background:var(--border); align-self:stretch; flex-shrink:0; }
+.foto-img { width:100%; height:100%; display:block; image-rendering:pixelated; object-fit:cover; }
+.qat-box { margin-top:1.5em; padding:1.2em 1.5em; background:#202124; border-radius:12px; border:1px solid var(--border); text-align:left; }
+.qat-title { font-size:.85em; color:#ffffff; font-weight:700; margin-bottom:8px; }
+.qat-desc { font-size:.7em; color:#bdc1c6; line-height:1.6; }
+</style>
+
+<div style="font-size: .8em; color: var(--text); margin-bottom: 1em;">La metáfora perfecta para cuantización es la de una <strong>fotografía y su resolución</strong>. Aquí va:</div>
+
+<div class="foto-row">
+  <div class="foto-panel">
+    <span class="label-pill" style="background:#e8f0fe;color:#1a73e8;">FP32 — original</span>
+    <div class="foto-wrap"><canvas id="c32" width="64" height="64" class="foto-img"></canvas></div>
+    <div class="foto-stat"><strong>RAW sin comprimir</strong>4 bytes / píxel<br>Tamaño: 100%</div>
+  </div>
+
+  <div class="foto-divider"></div>
+
+  <div class="foto-panel">
+    <span class="label-pill" style="background:#e6f4ea;color:#1e8e3e;">BF16 — buena calidad</span>
+    <div class="foto-wrap"><canvas id="c16" width="32" height="32" class="foto-img"></canvas></div>
+    <div class="foto-stat"><strong>JPEG alta calidad</strong>2 bytes / píxel<br>Tamaño: 50%</div>
+  </div>
+
+  <div class="foto-divider"></div>
+
+  <div class="foto-panel">
+    <span class="label-pill" style="background:#fef3c7;color:#b45309;">INT4 — comprimido</span>
+    <div class="foto-wrap"><canvas id="c4" width="12" height="12" class="foto-img"></canvas></div>
+    <div class="foto-stat"><strong>JPEG baja calidad</strong>0.5 bytes / píxel<br>Tamaño: 12%</div>
+  </div>
+</div>
+
+<div class="qat-box">
+  <div class="qat-title">QAT de Gemma: la diferencia clave</div>
+  <div class="qat-desc">
+    Imagina que, antes de comprimir la foto, el fotógrafo <em>ya sabe</em> que la va a comprimir y ajusta los colores para que aguanten mejor la compresión. Eso es <strong>QAT (Quantization-Aware Training)</strong> — el modelo se entrena sabiendo que luego será cuantizado, y aprende a preservar lo más importante.
+  </div>
+</div>
+
+<script>
+function drawScene(canvas, res) {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const cx = w/2, cy = h/2;
+
+  function q(v, bits) {
+    const levels = Math.pow(2, bits) - 1;
+    return Math.round(v * levels / 255) * (255 / levels);
+  }
+
+  const img = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const dx = x - cx, dy = y - cy;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      const angle = Math.atan2(dy, dx);
+      const r_max = Math.min(w,h) * 0.42;
+
+      let r, g, b;
+      if (dist < r_max * 0.28) {
+        const t = dist / (r_max * 0.28);
+        r = Math.round(255 * (1 - t * 0.3));
+        g = Math.round(200 * (1 - t * 0.5));
+        b = Math.round(80 * (1 - t * 0.8));
+      } else if (dist < r_max * 0.65) {
+        const t = (dist - r_max*0.28) / (r_max*0.37);
+        r = Math.round(60 + 120 * (1-t));
+        g = Math.round(140 + 60 * (1-t));
+        b = Math.round(60 + 30 * t);
+      } else if (dist < r_max) {
+        const t = (dist - r_max*0.65) / (r_max*0.35);
+        r = Math.round(30 + 40*t);
+        g = Math.round(80 + 30*t);
+        b = Math.round(120 + 60*t);
+      } else {
+        r = 220; g = 235; b = 245;
+      }
+
+      const stripe = Math.floor((angle + Math.PI) / (Math.PI / 8)) % 2;
+      if (dist < r_max && stripe && dist > r_max*0.3) {
+        r = Math.min(255, r + 20);
+        g = Math.min(255, g + 20);
+        b = Math.min(255, b + 20);
+      }
+
+      const bits = res === 64 ? 8 : res === 32 ? 5 : 2;
+      r = q(r, bits);
+      g = q(g, bits);
+      b = q(b, bits);
+
+      const i = (y * w + x) * 4;
+      img.data[i]   = r;
+      img.data[i+1] = g;
+      img.data[i+2] = b;
+      img.data[i+3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// setTimeout to ensure DOM is ready in reveal.js
+setTimeout(() => {
+  drawScene(document.getElementById('c32'), 64);
+  drawScene(document.getElementById('c16'), 32);
+  drawScene(document.getElementById('c4'),  4);
+}, 500);
+
+// Also hook into reveal's ready event just in case
+if (window.Reveal) {
+  Reveal.on('ready', () => {
+    drawScene(document.getElementById('c32'), 64);
+    drawScene(document.getElementById('c16'), 32);
+    drawScene(document.getElementById('c4'),  4);
+  });
+}
+</script>
+```
+
+::: {.notes}
+"Antes de ir al código necesito que entiendan qué es la cuantización, porque es lo que hace posible todo esto. Y tengo la metáfora perfecta."
+"¿Cuántos aquí han sacado una foto RAW con su cámara o su celular? Una foto RAW ocupa 30, 40, 50 megabytes. Porque guarda cada píxel con altísima precisión. Millones de valores numéricos muy exactos."
+"Cuando la exportas como JPEG de alta calidad baja a 5 o 6 megabytes. La foto se ve prácticamente igual. Pero si bajas la calidad del JPEG al mínimo, la imagen se empieza a ver pixelada, con artefactos, pierde detalle."
+"Los tres canvas que ven ahí — renderizados en JavaScript en tiempo real, no son imágenes estáticas — muestran exactamente eso. La misma escena con 8 bits de color, con 5 bits y con 2 bits. Vean cómo la de 2 bits pierde claramente la definición."
+"Un modelo de IA es exactamente lo mismo. Tiene miles de millones de números — los pesos — y la cuantización comprime esos números para que ocupen menos bits."
+"Pero hay un detalle clave que diferencia a Gemma 4 de comprimir una foto genérica: Gemma usa QAT — Quantization-Aware Training. Significa que el modelo se entrenó sabiendo desde el principio que iba a ser comprimido."
+"Es como si el fotógrafo, antes de tomar la foto, ya supiera que la va a comprimir en JPEG calidad 70. Y entonces ajusta la luz, el contraste, los colores para que aguanten mejor esa compresión. El resultado es una foto comprimida que se ve mucho mejor que si comprimes algo que no fue preparado para eso."
+"Eso es QAT. Y es lo que permite que Gemma 4 con 4 bits compita con modelos mucho más grandes."
+:::
+
+---
+
+## Cuantización: ¿Qué se pierde?
+
+::: {.fragment .fade-in}
+```{=html}
+<div style="text-align:center; font-size:.85em; color:var(--muted); margin-bottom:.8em; text-transform:uppercase; letter-spacing:.08em;">float32 → int4</div>
+```
+:::
+
+```{=html}
+<style>
+.quant-anim-row { display:flex; align-items:center; gap:.8em; margin:.4em 0; }
+.qa-label { font-size:.7em; color:var(--muted); width:120px; text-align:right; flex-shrink:0; font-family:var(--mono); }
+.qa-num   { font-size:.9em; font-weight:700; width:130px; text-align:center; font-family:var(--mono); transition:all .5s; }
+.qa-bar   { flex:1; height:22px; border-radius:6px; position:relative; overflow:hidden; background:#e8eaed; }
+.qa-fill  { height:100%; border-radius:6px; display:flex; align-items:center; padding-left:.5em;
+            font-size:.65em; font-weight:700; color:#fff; white-space:nowrap; }
+.qa-verdict { font-size:.65em; font-weight:700; width:90px; flex-shrink:0; text-align:center; padding:.2em .5em; border-radius:20px; }
+</style>
+<div class="quant-anim-row">
+  <div class="qa-label">float32</div>
+  <div class="qa-num" style="color:#ea4335;">0.48291034</div>
+  <div class="qa-bar"><div class="qa-fill" style="width:100%;background:#ea4335;">100% del espacio</div></div>
+  <div class="qa-verdict" style="background:#fce8e6;color:#d93025;">10 GB</div>
+</div>
+```
+
+::: {.fragment .fade-up}
+```{=html}
+<div class="quant-anim-row">
+  <div class="qa-label">int8</div>
+  <div class="qa-num" style="color:#f9ab00;">127</div>
+  <div class="qa-bar"><div class="qa-fill" style="width:55%;background:#f9ab00;">55% — 2.5 GB</div></div>
+  <div class="qa-verdict" style="background:#fef3c7;color:#b45309;">2.5 GB</div>
+</div>
+```
+:::
+
+::: {.fragment .fade-up}
+```{=html}
+<div class="quant-anim-row">
+  <div class="qa-label">int4 ← LiteRT</div>
+  <div class="qa-num" style="color:#1a73e8;">5</div>
+  <div class="qa-bar"><div class="qa-fill" style="width:30%;background:#1a73e8;">30% — 1.3 GB ✅</div></div>
+  <div class="qa-verdict" style="background:#e8f0fe;color:#1a73e8;">1.3 GB ✅</div>
+</div>
+```
+:::
+
+::: {.fragment .fade-up}
+```{=html}
+<div class="quant-anim-row">
+  <div class="qa-label">int2 ← LiteRT</div>
+  <div class="qa-num" style="color:#1e8e3e;">2</div>
+  <div class="qa-bar"><div class="qa-fill" style="width:15%;background:#1e8e3e;">15% — 700 MB 🚀</div></div>
+  <div class="qa-verdict" style="background:#e6f4ea;color:#1e8e3e;">700 MB 🚀</div>
+</div>
+<div class="box-accent" style="margin-top:.8em;">
+  🧠 <strong>La calidad se mantiene porque los pesos más importantes conservan mayor precisión</strong> — LiteRT aplica cuantización por capas, no uniforme
+</div>
+```
+:::
+
+::: {.notes}
+Ahora los números concretos. Esto es lo que quiero que se lleven de aquí porque explica por qué LiteRT-LM puede correr en tu celular."
+"Un modelo sin cuantizar guarda cada peso como float32. 32 bits por número. Cuatro bytes. Multiplicas eso por los 2,300 millones de parámetros de Gemma 4 E2B y el resultado son aproximadamente 10 gigabytes de RAM. Ningún celular del mundo puede con eso."
+(click — aparece int8)
+"En int8, cada peso usa 8 bits. La mitad. El modelo baja a 2.5 gigabytes. Ya empieza a ser manejable en algunos dispositivos de gama alta."
+(click — aparece int4)
+"En int4 — que es lo que usa LiteRT-LM por defecto — cada peso usa solo 4 bits. 16 niveles de precisión. El modelo pesa 1.3 gigabytes. Corre en cualquier celular moderno que hayas comprado en los últimos tres años."
+(click — aparece int2)
+"Y en int2, el modo más agresivo, solo 2 bits, 4 niveles, llegamos a 700 megabytes. Eso corre hasta en una Raspberry Pi."
+(click — aparece el box final)
+"Y la nota importante: LiteRT no aplica la misma cuantización a todas las capas. Las más críticas conservan mayor precisión. Las que tienen menos impacto se comprimen más. Cuantización inteligente, no uniforme. Por eso la calidad se mantiene tan bien."
+:::
+
+---
+
+## Cuantización: El resultado final
+
+```{=html}
+<style>
+.phone-compare { display:flex; gap:2em; align-items:stretch; margin:1em 0; }
+.phone-card {
+  flex:1; border-radius:16px; padding:1.5em 1.2em; text-align:center;
+  position:relative; overflow:hidden;
+}
+.phone-card.bad  { background:#fff5f5; border:2px solid #fce8e6; }
+.phone-card.good { background:#f0fff4; border:2px solid #c6efce; }
+.phone-emoji { font-size:3.5em; display:block; }
+.phone-title { font-size:.8em; font-weight:700; margin:.5em 0 .2em; color:var(--text); }
+.phone-detail { font-size:.68em; color:var(--muted); line-height:1.5; }
+.phone-verdict { font-size:1em; font-weight:900; margin-top:.8em; }
+.phone-bar-label { font-size:.6em; color:var(--muted); margin-top:.6em; text-transform:uppercase; letter-spacing:.05em; }
+</style>
+<div class="phone-compare">
+  <div class="phone-card bad">
+    <span class="phone-emoji">😰</span>
+    <div class="phone-title">Sin cuantización (float32)</div>
+    <div class="phone-detail">
+      10 GB de RAM necesaria<br>
+      ❌ iPhone 15 tiene 6 GB<br>
+      ❌ Pixel 8 tiene 8 GB<br>
+      ❌ <strong>No corre en ningún celular</strong>
+    </div>
+    <div class="phone-verdict" style="color:#ea4335;">☁️ Solo en la nube</div>
+  </div>
+
+  <div style="display:flex;align-items:center;font-size:2.5em;color:var(--blue);flex-shrink:0;">→</div>
+
+  <div class="phone-card good">
+    <span class="phone-emoji">🤩</span>
+    <div class="phone-title">Con cuantización int4 (LiteRT-LM)</div>
+    <div class="phone-detail">
+      1.3 GB de RAM<br>
+      ✅ iPhone 12+ (4 GB RAM)<br>
+      ✅ Pixel 6+ (8 GB RAM)<br>
+      ✅ <strong>Cualquier Android moderno</strong>
+    </div>
+    <div class="phone-verdict" style="color:#1e8e3e;">📱 On-device · sin internet</div>
+  </div>
+</div>
+<div class="box-accent" style="margin-top:.2em;">
+  🚀 <strong>Misma inteligencia</strong> · 8x menos espacio · sin internet · sin costo por inferencia · privacidad total
+</div>
+```
+
+::: {.notes}
+"Y aquí está lo que significa en la práctica."
+"Sin cuantización: 10 gigabytes de RAM. Un iPhone 15 tiene 6 GB. Un Pixel 8 tiene 8 GB. El modelo no corre en ningún celular. Punto. Solo existe en servidores en la nube."
+"Con cuantización int4, la que usa LiteRT-LM: 1.3 gigabytes. Corre en un iPhone 12. En un Pixel 6. En prácticamente cualquier Android que hayas comprado desde 2021."
+"Misma inteligencia. Ocho veces menos espacio. Sin internet. Sin costo por inferencia. Privacidad total."
+"Esto no es teoría. Esto es lo que van a hacer ustedes hoy. En su celular. Con pip install litert-lm."
+:::
+
+---
+
+## Benchmarks reales
+
+```{=html}
+<div class="split2" style="gap:1.5em;margin-top:.4em;">
+  <div>
+    <img src="benchmark.png" alt="Benchmarks" style="width: 100%; height: auto; margin-top: 1em;">
+  </div>
+  <div>
+    <div style="font-size:.75em;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5em;">Lo que significan los números</div>
+    <div class="flow-steps">
+      <div class="fs-step gld">
+        <div class="fs-num">⚡</div>
+        <div class="fs-text">GPU: <strong>~3x sobre CPU</strong> en prefill</div>
+      </div>
+      <div class="fs-step gld">
+        <div class="fs-num">🚀</div>
+        <div class="fs-text">NPU: <strong>~3x sobre GPU</strong> · hasta 10x sobre CPU</div>
+      </div>
+      <div class="fs-step gld">
+        <div class="fs-num">🏆</div>
+        <div class="fs-text">LiteRT supera a llama.cpp en <strong>todos los backends</strong></div>
+      </div>
+      <div class="fs-step ok">
+        <div class="fs-num">🍓</div>
+        <div class="fs-text">Raspberry Pi 5 CPU: <strong>133 tok/s</strong> · funcional offline</div>
+      </div>
+    </div>
+    <div class="box-accent" style="margin-top:.5em;">
+      🔑 Mismo modelo · mismo código · todos los dispositivos
+    </div>
+  </div>
+</div>
+```
+
+::: {.notes}
+"¿Y qué tan rápido es? Porque 'corre en el celular' puede significar muchas cosas. Un token por segundo no vale para nada en producción."
+"Esta tabla es el benchmark oficial de Google. Gemma 3 1B en un Samsung Galaxy S25 Ultra. Números reales, no marketingeros."
+"En CPU, LiteRT-LM hace 591 tokens por segundo. llama.cpp — la alternativa más usada para inferencia local — hace 416. LiteRT gana en CPU."
+"En GPU, LiteRT hace 1,609 tokens por segundo. llama.cpp hace 898. LiteRT casi duplica a la alternativa más popular."
+"Y el número que más me gusta: en NPU — el Neural Processing Unit de los chips Qualcomm — LiteRT hace 5,836 tokens por segundo. Casi 10 veces más rápido que CPU. Eso es lo que hace posible la visión en tiempo real que van a ver ahora."
+"En Raspberry Pi 5 con CPU: 133 tokens por segundo. Lento para chat conversacional intenso, pero funcional para análisis de imágenes o procesamiento puntual en IoT."
+"Lo más importante: mismo modelo, mismo código, mismo archivo. Todos esos dispositivos."
+:::
+
+---
+
+## ¡Prueba la magia ahora mismo!
+
+::: {style="display:flex; justify-content:center; align-items:center; gap: 4em; margin-top: 2em;"}
+<div style="text-align:center;">
+  <h3 style="color:var(--blue); font-weight:700; margin-bottom: 0.5em; font-size: 1.2em;">Google AI Edge Gallery</h3>
+  <img src="scan-app-gallery.png" alt="QR Code AI Edge Gallery" style="width: 350px">
+  <p style="font-size: 0.8em; color: var(--muted); margin-top: 1em;">¡Escanea para instalar en tu teléfono!</p>
+</div>
+
+<div>
+  <img src="google_ai_edge_gallery.jpeg" alt="Screenshot AI Edge Gallery" style="height: 650px;">
+</div>
+:::
+
+::: {.notes}
+"Pause. Antes de seguir con el código quiero que hagan algo mientras hablo."
+"Saquen el celular. Abran la cámara. Escaneen ese QR. La app se llama Google AI Edge Gallery y es la demo oficial de Google de todo lo que estamos hablando."
+"Una vez que la instalen van a poder descargar Gemma 4 al dispositivo y chatear con él. Sin internet. Sin cuenta de Google. Sin nada. Todo local."
+"Si su celular tiene al menos 4 gigabytes de RAM libre va a funcionar. La descarga del modelo son 2.6 GB así que conéctense al WiFi antes."
+"No se preocupen si tarda, la descarga es en segundo plano. Seguimos."
+:::
+
+---
+
+## Demo en tiempo real: Visión on-device
+
+::: {style="text-align:center;"}
+<div style="max-width: 850px; margin: 0 auto; border-radius: 12px; overflow: hidden;">
+  <video width="100%" autoplay data-autoplay loop muted playsinline>
+    <source src="MTK_QC_demo.mp4" type="video/mp4">
+  </video>
+</div>
+
+<div style="font-size: 0.6em; color: var(--muted); margin-top: 1em; font-family: var(--mono);">
+Gemma 3n 2B · FastVLM · On-device Multimodality · Qualcomm NPU
+</div>
+:::
+
+::: {.notes}
+"Mientras esperan la descarga, esto es lo que es posible con LiteRT-LM y hardware acelerado."
+"Lo que ven en el video es FastVLM — un modelo de visión de Apple de 500 millones de parámetros — corriendo en un Samsung S25 con NPU de Qualcomm activado."
+"Está describiendo la escena en tiempo real. Frame a frame. Completamente offline. Sin nada en la nube."
+"Noten la velocidad. Esto no es un gif acelerado. Es así de rápido porque la NPU tiene hardware dedicado específicamente para operaciones de redes neuronales."
+"500 millones de parámetros. Un modelo que cabe en cualquier app móvil. Corriendo a esa velocidad. Eso es lo que pueden construir con LiteRT-LM hoy."
+:::
+
+---
+
+## Instalación — Una línea
+
+```{=html}
+<div class="split2" style="gap:1.8em;margin-top:.3em;">
+  <div>
+    <div style="font-size:.75em;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5em;">Requisitos</div>
+    <div class="flow-steps" style="margin-bottom:.7em;">
+      <div class="fs-step ok"><div class="fs-num">1</div><div class="fs-text">Python 3 instalado</div></div>
+      <div class="fs-step ok"><div class="fs-num">2</div><div class="fs-text">~3 GB de espacio libre</div></div>
+      <div class="fs-step ok"><div class="fs-num">3</div><div class="fs-text">Ejecutar el comando →</div></div>
+    </div>
+    <div class="box-green">
+      ✅ Sin Docker · Sin CUDA · Sin configuración de hardware
+    </div>
+  </div>
+  <div>
+```
+
+```bash
+pip install litert-lm
+```
+
+```{=html}
+    <div class="box-muted" style="margin-top:.5em;">
+      Primera descarga del modelo: ~2.6 GB<br>
+      Las siguientes ejecuciones arrancan de inmediato desde caché
+    </div>
+  </div>
+</div>
+```
+
+::: {.notes}
+"Bien. Código. Aquí es donde se pone bueno."
+"La instalación es una línea. Una. Sola. Línea."
+bashpip install litert-lm
+"Sin Docker. Sin configurar CUDA. Sin instalar drivers. Sin que tu computadora explote. Sin llamar a tres amigos que saben más que tú de DevOps."
+"Python 3 instalado y 3 gigabytes de espacio libre. Eso es todo el prerequisite list. Dos cosas."
+"La primera vez que corran el modelo va a descargar 2.6 GB desde Hugging Face. Una sola vez. Las siguientes veces arranca desde caché en segundos."
+:::
+
+---
+
+## Primera inferencia — CLI
+
+```{=html}
+<div style="margin-bottom:.5em;">
+  <span class="tag-r">CLI</span>
+  <span class="tag-b">sin código</span>
+  <span class="tag-g">modelo desde HuggingFace</span>
+</div>
+```
+
+```bash
+litert-lm run \
+  --from-huggingface-repo=litert-community/gemma-4-E2B-it-litert-lm \
+  gemma-4-E2B-it.litertlm \
+  --prompt="¿Qué es la inteligencia artificial en el edge?"
+```
+
+::: {.fragment .fade-up}
+```{=html}
+<div class="split2" style="gap:1.2em;margin-top:.6em;">
+  <div class="box-yellow">
+    ⚠️ <strong>Primera vez:</strong> descarga el modelo desde HuggingFace<br>
+    Las siguientes: arranca inmediatamente desde caché
+  </div>
+  <div class="box-green">
+    ✅ Sin API key · Sin cuenta · Sin tarjeta de crédito
+  </div>
+</div>
+```
+:::
+
+::: {.notes}
+"Antes de escribir Python, LiteRT-LM tiene una CLI para verificar que todo funciona en segundos."
+"Este comando hace tres cosas automáticamente: baja el modelo de Hugging Face, lo carga con cuantización int4 y ejecuta tu prompt."
+"Sin API key. Sin crear cuenta en ningún servicio. Sin poner tu tarjeta de crédito en ningún lado."
+(click — aparecen los boxes)
+"Primera vez: descarga el modelo, puede tardar según tu conexión. De ahí en adelante arranca en segundos porque queda en caché local."
+"Esto es lo más rápido que pueden verificar que todo funciona antes de escribir código."
+:::
+
+---
+
+## API Python — El código mínimo
+
+```{=html}
+<div style="margin-bottom:.4em;">
+  <span class="tag-r">Python</span>
+  <span class="tag-b">sincrónico</span>
+  <span class="tag-g">listo para producción</span>
+</div>
+```
+
+```python
+import litert_lm
+
+# Cargar el modelo una sola vez en memoria
+engine = litert_lm.Engine("gemma-4-E2B-it.litertlm")
+
+# Crear conversación con contexto persistente
+with engine.create_conversation() as conversation:
+    response = conversation.send_message("Explícame qué es Docker")
+    print(response['content'][0]['text'])
+```
+
+::: {.fragment .fade-up}
+```{=html}
+<div class="split2" style="gap:1.2em;margin-top:.6em;">
+  <div class="box-blue">
+    🔁 <code>Engine</code> se carga <strong>una sola vez</strong> · no paga el costo en cada request
+  </div>
+  <div class="box-green">
+    🧠 <code>create_conversation()</code> mantiene el <strong>contexto entre mensajes</strong>
+  </div>
+</div>
+```
+:::
+
+::: {.notes}
+"Ahora el código que van a usar en sus proyectos reales. Cinco líneas."
+"Primero el Engine. Eso carga el modelo en memoria. Tarda entre 3 y 10 segundos la primera vez porque está cargando 1.3 gigabytes de pesos. Pero lo hacen una sola vez. No repiten ese costo en cada request de cada usuario."
+"Después create_conversation(). Ese objeto es el que mantiene el contexto. El modelo recuerda lo que dijeron en mensajes anteriores dentro del mismo bloque."
+"Y finalmente send_message() con el texto. La respuesta llega en el diccionario."
+(click — aparecen los boxes)
+"¿Ven lo limpia que es la API? Esto es lo que pasa cuando un equipo que usa su propio framework en producción lo diseña. Está pensado para que funcione, no para que impresione en un README."
+:::
+
+---
+
+## API Python — Conversación multi-turno
+
+```{=html}
+<div style="margin-bottom:.4em;">
+  <span class="tag-r">Python</span>
+  <span class="tag-y">contexto persistente</span>
+</div>
+```
+
+```python
+with engine.create_conversation() as chat:
+    # El modelo recuerda todo dentro del bloque
+    chat.send_message("Soy desarrollador Python con 2 años de experiencia")
+    chat.send_message("¿Qué framework me recomiendas para hacer APIs?")
+    # → El modelo SABE que eres dev Python al responder
+
+    chat.send_message("¿Y si quisiera agregar autenticación JWT?")
+    # → Sigue el contexto de la respuesta anterior
+```
+
+::: {.fragment .fade-up}
+```{=html}
+<div class="box-accent" style="margin-top:.6em;">
+  💡 Contexto que persiste = asistentes reales · no pregunta-respuesta aislada
+</div>
+```
+:::
+
+::: {.notes}
+
+
+"El multi-turno. Porque un LLM sin contexto es solo un buscador sofisticado."
+"Dentro del bloque with, cada send_message recuerda todo lo anterior. En el segundo mensaje el modelo ya sabe que eres desarrollador Python. En el tercero recuerda que hablaron de APIs y te responde en ese contexto."
+(click — aparece el box)
+"Cuando sales del bloque with, el contexto se libera de memoria. Limpio. Sin memory leaks. Sin estado global que te dé problemas más tarde."
+"Eso es lo que diferencia un asistente real de un chatbot de pregunta-respuesta. Y lo tienen en cuatro líneas de Python. Corriendo en local. Sin pagar un centavo."
+:::
+
+---
+
+## API Python — Streaming en tiempo real
+
+```{=html}
+<div style="margin-bottom:.4em;">
+  <span class="tag-r">Python</span>
+  <span class="tag-b">async</span>
+  <span class="tag-g">token a token</span>
+</div>
+```
+
+```python
+import litert_lm
+from huggingface_hub import hf_hub_download
+
+litert_lm.set_min_log_severity(litert_lm.LogSeverity.ERROR)
+
+model_path = hf_hub_download(
+    repo_id="litert-community/gemma-4-E2B-it-litert-lm",
+    filename="gemma-4-E2B-it.litertlm",
+)
+
+with litert_lm.Engine(model_path) as engine:
+    with engine.create_conversation() as conversation:
+        while True:
+            user_input = input("\n>>> ")
+            if user_input.lower() in ("exit", "quit", "salir"):
+                break
+            for chunk in conversation.send_message_async(user_input):
+                print(chunk["content"][0]["text"], end="", flush=True)
+        print()
+```
+
+::: {.fragment .fade-up}
+```{=html}
+<div class="split2" style="gap:1.2em;margin-top:.6em;">
+  <div class="box-blue">
+    ⚡ El usuario ve la respuesta construirse en <strong>tiempo real</strong><br>
+    Igual que ChatGPT · corriendo localmente
+  </div>
+  <div class="box-green">
+    ✅ Sin latencia de red · Sin rate limits · Sin caídas del proveedor
+  </div>
+</div>
+```
+:::
+
+::: {.notes}
+"Nadie quiere ver una pantalla en blanco mientras espera la respuesta completa. El streaming soluciona eso."
+"Cambias send_message por send_message_streaming y listo. Iteras sobre los tokens con un for loop normal de Python. Cada token aparece mientras el modelo lo genera."
+"Es exactamente lo que ves cuando usas ChatGPT. Ese efecto de que el texto aparece letra a letra. Aquí lo tienes en dos líneas de código. Corriendo en tu máquina."
+(click — aparecen los boxes)
+"Sin latencia de red porque no hay red. Sin rate limits porque no hay servidor. Sin que el proveedor se caiga en el peor momento porque no hay proveedor."
+"Control total sobre tu infraestructura de IA."
+:::
+
+---
+
+## Kotlin para Android — Setup
+
+```{=html}
+<div style="margin-bottom:.4em;">
+  <span class="tag-r">Android</span>
+  <span class="tag-b">Gradle</span>
+  <span class="tag-g">oficial Google</span>
+</div>
+```
+
+```kotlin
+// build.gradle.kts
+dependencies {
+    implementation("com.google.ai.edge.litertlm:litertlm-android:latest.release")
+}
+```
+
+::: {.fragment .fade-up}
+```{=html}
+<div class="box-yellow" style="margin-top:.5em;">
+  ⚠️ Para GPU en Android, agregar en <code>AndroidManifest.xml</code> dentro de <code>&lt;application&gt;</code>:
+</div>
+```
+
+```xml
+<uses-native-library android:name="libvndksupport.so" android:required="false"/>
+<uses-native-library android:name="libOpenCL.so"     android:required="false"/>
+```
+:::
+
+::: {.fragment .fade-up}
+```{=html}
+<div class="box-accent" style="margin-top:.4em;">
+  💀 Sin esto la GPU <strong>no funciona</strong> en Android · el detalle que hace perder 1 hora a todo el mundo
+</div>
+```
+:::
+
+::: {.notes}
+"Para los que desarrollan Android, el setup es una línea de Gradle."
+
+"(click) Pero aquí está el detalle que afecta a todo el mundo la primera vez. Para que la GPU funcione en Android necesitan agregar estas dos líneas en el AndroidManifest."
+
+"Son permisos para que la app pueda acceder a las librerías de OpenCL del sistema. Sin esto el modelo funciona solo en CPU. Hasta 3 veces más lento."
+
+"(click) Anótenlo. Porque no está en el tutorial oficial en letras grandes y todo el mundo pierde tiempo ahí."
+
+TIMING: ~1.5 min
+:::
+
+---
+
+## Kotlin para Android — Chat app completa
+
+```{=html}
+<div style="margin-bottom:.4em;">
+  <span class="tag-r">Kotlin</span>
+  <span class="tag-b">coroutines</span>
+  <span class="tag-g">streaming con Flow</span>
+</div>
+```
+
+```kotlin
+import com.google.ai.edge.litertlm.*
+
+suspend fun main() {
+    val engineConfig = EngineConfig(
+        modelPath = "/path/to/model.litertlm",
+        backend = Backend.GPU()  // CPU() o NPU(...) también disponibles
+    )
+    Engine(engineConfig).use { engine ->
+        engine.initialize()     // ⚠️ hasta 10 seg · llamar en background thread
+        engine.createConversation().use { conversation ->
+            while (true) {
+                print("\n>>> ")
+                conversation.sendMessageAsync(readln()).collect { print(it) }
+            }
+        }
+    }
+}
+```
+
+::: {.fragment .fade-up}
+```{=html}
+<div class="split2" style="gap:1.2em;margin-top:.4em;">
+  <div class="box-blue">
+    🔁 <code>.use { }</code> cierra recursos automáticamente · no hay memory leaks
+  </div>
+  <div class="box-green">
+    ⚡ <code>.collect { }</code> = streaming token a token con Kotlin Flow
+  </div>
+</div>
+```
+:::
+
+::: {.notes}
+"Y esto es una app de chat completa en Android. Unas 15 líneas de Kotlin."
+
+"Primero el EngineConfig. Ahí especifican la ruta al modelo y el backend. Backend.GPU() para GPU. Backend.NPU() para máxima eficiencia energética."
+
+"Después engine.initialize(). Importantísimo: puede tardar hasta 10 segundos. Llámenlo siempre en una coroutine o background thread. Nunca en el main thread o su UI se congela."
+
+"(click) El .use bloque libera los recursos automáticamente. No hay memory leaks. Kotlin lo maneja solo."
+
+TIMING: ~2 min
+:::
+
+---
+
+## CPU · GPU · NPU — Elige tu backend
+
+```{=html}
+<div>
+ <img src="Reliability.original.png" alt="Backend diagram" style="width: 200%; height: auto; margin-top: 1em;">
+</div>
+```
+
+::: {.notes}
+"El backend lo cambian con una línea. Backend.CPU(), Backend.GPU(), Backend.NPU(). Misma API. El resto del código no cambia."
+"CPU: universal, corre en todos lados, ideal para prototipar y para IoT. El más lento pero garantiza compatibilidad."
+"GPU: disponible en Android, iOS, macOS, Windows y Linux. Hasta 3 veces más rápido que CPU. Esto es lo que quieren en producción móvil."
+"NPU: disponible en Android con chips Qualcomm y MediaTek. Hasta 10 veces más rápido que CPU. Y consume mucha menos batería porque es hardware dedicado. Esto es lo que quieren si la plataforma lo soporta."
+"Para prototipo: CPU. Para producción: GPU. Para máxima eficiencia: NPU. Una línea entre los tres."
+:::
+
+---
+
+## Modelos disponibles
+
+```{=html}
+<div style="margin-bottom:.5em;font-size:.78em;color:var(--muted);">huggingface.co/litert-community · formato <code>.litertlm</code> · listos para usar</div>
+<div class="model-grid">
+  <div class="model-card">
+    <div class="mc-name">gemma-4-E2B-it</div>
+    <div class="mc-size">2.3B parámetros · ~2.6 GB</div>
+    <div class="mc-desc">⭐ Recomendado para empezar · edge optimizado</div>
+  </div>
+  <div class="model-card">
+    <div class="mc-name">gemma-4-E4B-it</div>
+    <div class="mc-size">4B parámetros · ~4.5 GB</div>
+    <div class="mc-desc">Mayor calidad · para dispositivos high-end</div>
+  </div>
+  <div class="model-card">
+    <div class="mc-name">Gemma3-1B-IT</div>
+    <div class="mc-size">1B parámetros · ~1.2 GB</div>
+    <div class="mc-desc">Ultra ligero · Raspberry Pi · IoT</div>
+  </div>
+  <div class="model-card">
+    <div class="mc-name">Phi-4-Mini</div>
+    <div class="mc-size">Microsoft · 3.8B</div>
+    <div class="mc-desc">Excelente razonamiento · alternativa a Gemma</div>
+  </div>
+  <div class="model-card">
+    <div class="mc-name">FunctionGemma</div>
+    <div class="mc-size">270M parámetros</div>
+    <div class="mc-desc">Especializado en tool calling · 86% accuracy en 10 funciones</div>
+  </div>
+  <div class="model-card">
+    <div class="mc-name">Qwen 2.5 / 3</div>
+    <div class="mc-size">Alibaba · varios tamaños</div>
+    <div class="mc-desc">Fuerte en código y multilenguaje</div>
+  </div>
+</div>
+```
+
+::: {.fragment .fade-up}
+```{=html}
+<div class="box-accent" style="margin-top:.5em;">
+  🔑 Un solo framework · múltiples modelos · cambias <strong>una línea</strong> de código
+</div>
+```
+:::
+
+::: {.notes}
+"LiteRT-LM no está atado a Gemma. En Hugging Face tienen una colección completa de modelos en formato .litertlm listos para bajar."
+"Para empezar hoy: gemma-4-E2B-it. El que hemos estado hablando. 2.6 GB, funciona en cualquier celular moderno."
+"Para más calidad: gemma-4-E4B-it. Cuatro gigabytes efectivos, notablemente mejor en tareas complejas."
+"Para IoT y Raspberry Pi: Gemma3-1B-IT. Solo 1.2 gigabytes."
+"Y el que me parece más interesante para casos específicos: FunctionGemma. 270 millones de parámetros. Ultra pequeño. Pero especializado en tool calling. En Google lograron 86% de accuracy en 10 funciones distintas con ese modelo tan chiquito. Para agentes y automatizaciones es una locura lo que se puede hacer."
+(click — aparece el box)
+"Cambiar de modelo: una línea de código. Todo lo demás que escribiste funciona igual."
+:::
+
+---
+
+## Caso 1 — Costo
+
+```{=html}
+<div class="split2" style="gap:2em;margin-top:.5em;">
+  <div>
+    <div style="font-size:.75em;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5em;">API en la nube</div>
+    <div style="background:#fff8f8;border:1px solid #fce8e6;border-radius:10px;padding:1.2em;text-align:center;">
+      <div style="font-size:3em;font-weight:900;color:var(--red);font-family:var(--mono);">$500</div>
+      <div style="font-size:.7em;color:var(--muted);margin-top:.2em;">al mes · cada mes · para siempre</div>
+      <div style="font-size:.65em;color:var(--muted);margin-top:.3em;">10,000 usuarios/día × API comercial</div>
+    </div>
+    <div style="font-size:.7em;color:var(--muted);text-align:center;margin-top:.4em;">→ $6,000/año · sin escalar</div>
+  </div>
+  <div>
+    <div style="font-size:.75em;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5em;">Edge deployment</div>
+    <div style="background:#f0fff4;border:1px solid #c6efce;border-radius:10px;padding:1.2em;text-align:center;">
+      <div style="font-size:3em;font-weight:900;color:var(--green);font-family:var(--mono);">$0</div>
+      <div style="font-size:.7em;color:var(--muted);margin-top:.2em;">por inferencia · siempre</div>
+      <div style="font-size:.65em;color:var(--muted);margin-top:.3em;">Costo de setup: una vez</div>
+    </div>
+    <div style="font-size:.7em;color:var(--green);text-align:center;margin-top:.4em;">→ se paga solo en semanas</div>
+  </div>
+</div>
+```
+
+::: {.fragment .fade-up}
+```{=html}
+<div class="box-accent" style="margin-top:.7em;">
+  📐 A mayor volumen · más sentido tiene el edge · la matemática no miente
+</div>
+```
+:::
+
+::: {.notes}
+"¿Por qué les importa esto a nivel de negocio? El más obvio: el dinero."
+"10,000 usuarios diarios con una API comercial: entre 200 y 500 dólares al mes. Hasta 6,000 al año. Sin escalar, sin experimentos, sin picos de tráfico."
+"Edge deployment: el modelo vive en el dispositivo del usuario. Tu servidor no procesa nada. Tu factura de API es cero. Cada vez. Para siempre."
+(click — aparece el box)
+"La aritmética es aplastante. A partir de cierto volumen — que no es muy alto — el edge se paga solo en semanas. Y después de eso cada inferencia es pura ganancia que antes ibas a la nube."
+:::
+
+---
+
+## Caso 2 — Privacidad
+
+```{=html}
+<div class="split2" style="gap:1.8em;margin-top:.4em;">
+  <div>
+    <div class="box-accent" style="margin-bottom:.6em;">
+      🔒 <strong>Los datos nunca salen del dispositivo</strong>
+    </div>
+    <div class="flow-steps">
+      <div class="fs-step ok">
+        <div class="fs-num">🏥</div>
+        <div class="fs-text"><strong>Apps médicas</strong> · síntomas · historias clínicas</div>
+      </div>
+      <div class="fs-step ok">
+        <div class="fs-num">⚖️</div>
+        <div class="fs-text"><strong>Legal</strong> · análisis de contratos confidenciales</div>
+      </div>
+      <div class="fs-step ok">
+        <div class="fs-num">💰</div>
+        <div class="fs-text"><strong>Fintech</strong> · datos financieros sensibles</div>
+      </div>
+      <div class="fs-step ok">
+        <div class="fs-num">👤</div>
+        <div class="fs-text"><strong>Asistentes personales</strong> · notas privadas</div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div style="font-size:.75em;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5em;">Cumplimiento simplificado</div>
+    <div class="flow-steps">
+      <div class="fs-step blu">
+        <div class="fs-num">✓</div>
+        <div class="fs-text"><strong>GDPR</strong> · procesamiento local = sin transferencia</div>
+      </div>
+      <div class="fs-step blu">
+        <div class="fs-num">✓</div>
+        <div class="fs-text"><strong>HIPAA</strong> · datos de salud que nunca viajan</div>
+      </div>
+      <div class="fs-step blu">
+        <div class="fs-num">✓</div>
+        <div class="fs-text">Sin auditorías de proveedores externos</div>
+      </div>
+    </div>
+    <div class="box-muted" style="margin-top:.5em;">
+      🔒 Procesamiento 100% local · nada viaja a la nube
+    </div>
+  </div>
+</div>
+```
+
+::: {.notes}
+"El segundo caso es el que más me parece importante y el que menos se habla: privacidad."
+"Piensen en una app médica. Un usuario les cuenta sus síntomas, su historial clínico, su medicación. Esa información es sensible al nivel legal."
+"Si procesan eso con una API externa, esa información viaja por internet a servidores de terceros. Dependiendo del proveedor, esos datos podrían usarse para entrenar futuros modelos. Eso no es aceptable para muchas industrias y en muchos países es directamente ilegal."
+"Con edge AI eso no pasa. El modelo procesa en el dispositivo del usuario. Los datos nunca salen de ahí. No hay transferencia. No hay log en ningún servidor externo."
+"Para salud, legal, fintech o cualquier cosa que toque datos personales sensibles, esto no es un nice-to-have. Es el único camino legalmente viable en muchos contextos. GDPR en Europa, HIPAA en salud, y muchas regulaciones de LATAM que van en la misma dirección."
+:::
+
+---
+
+## Caso 3 — Latencia y offline
+
+```{=html}
+<div class="split3" style="gap:.8em;margin-top:.5em;">
+  <div style="background:#f8f0ff;border:1px solid #e9d5ff;border-radius:10px;padding:.9em;">
+    <div style="font-size:1.5em;text-align:center;">🤖</div>
+    <div style="font-size:.82em;font-weight:700;color:#7c3aed;text-align:center;margin:.3em 0;">Robótica</div>
+    <div style="font-size:.68em;color:var(--muted);line-height:1.5;text-align:center;">
+      Respuesta en milisegundos<br>Un round-trip a la nube<br>puede ser catastrófico
+    </div>
+  </div>
+  <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:.9em;">
+    <div style="font-size:1.5em;text-align:center;">🥽</div>
+    <div style="font-size:.82em;font-weight:700;color:var(--blue);text-align:center;margin:.3em 0;">AR / VR</div>
+    <div style="font-size:.68em;color:var(--muted);line-height:1.5;text-align:center;">
+      Lag = mareo del usuario<br>Inferencia local =<br>experiencia fluida
+    </div>
+  </div>
+  <div style="background:#f0fff4;border:1px solid #c6efce;border-radius:10px;padding:.9em;">
+    <div style="font-size:1.5em;text-align:center;">🌐</div>
+    <div style="font-size:.82em;font-weight:700;color:var(--green);text-align:center;margin:.3em 0;">Sin conectividad</div>
+    <div style="font-size:.68em;color:var(--muted);line-height:1.5;text-align:center;">
+      Millones de usuarios<br>sin internet confiable<br>Edge AI funciona offline
+    </div>
+  </div>
+</div>
+```
+
+::: {.fragment .fade-up}
+```{=html}
+<div class="box-accent" style="margin-top:.7em;">
+  📡 Sin red · sin rate limits · sin caídas del proveedor a las 3am
+</div>
+```
+:::
+
+::: {.notes}
+"Y el tercer caso: latencia y offline. Que en LATAM tiene un peso especial porque la conectividad no es uniforme."
+"Robótica: si tienes un robot que necesita tomar decisiones no puede esperar el round-trip de un request a la nube. Son cientos de milisegundos en el mejor caso. En robótica eso es una eternidad."
+"AR y VR: el lag en realidad aumentada no es una molestia, es una experiencia rota. Si hay delay entre lo que el usuario ve y lo que el sistema procesa, hay mareo. La inferencia local elimina esa latencia de red."
+"Y zonas sin conectividad: en LATAM importa mucho. Hay millones de usuarios en áreas rurales, con señal intermitente, o que no pueden pagar datos todo el tiempo. Edge AI funciona igual sin internet. Siempre."
+(click — aparece el box)
+"Sin red. Sin rate limits. Sin que la API de tu proveedor se caiga a las 3am justo cuando tienes un pico de tráfico."
+:::
+
+---
+
+## Seamos honestos — Limitaciones
+
+```{=html}
+<div class="split2" style="gap:1.8em;margin-top:.4em;">
+  <div>
+    <div style="font-size:.75em;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5em;">Limitaciones reales</div>
+    <div class="flow-steps">
+      <div class="fs-step bad">
+        <div class="fs-num">✗</div>
+        <div class="fs-text">Modelos 100B+ todavía necesitan datacenter</div>
+      </div>
+      <div class="fs-step bad">
+        <div class="fs-num">✗</div>
+        <div class="fs-text">Primera descarga: ~2-3 GB · hay que cuidar el UX</div>
+      </div>
+      <div class="fs-step bad">
+        <div class="fs-num">✗</div>
+        <div class="fs-text">Swift para iOS todavía en desarrollo · no estable</div>
+      </div>
+      <div class="fs-step bad">
+        <div class="fs-num">✗</div>
+        <div class="fs-text">Raspberry Pi: funcional pero lento para uso intensivo</div>
+      </div>
+      <div class="fs-step bad">
+        <div class="fs-num">✗</div>
+        <div class="fs-text">Dispositivos con menos de 2 GB de RAM libre</div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div style="font-size:.75em;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5em;">¿Cuándo NO usar edge?</div>
+    <div class="flow-steps">
+      <div class="fs-step gld">
+        <div class="fs-num">☁️</div>
+        <div class="fs-text">Razonamiento muy complejo · modelos enormes</div>
+      </div>
+      <div class="fs-step gld">
+        <div class="fs-num">📊</div>
+        <div class="fs-text">Análisis masivo de datos · entrenamiento</div>
+      </div>
+      <div class="fs-step gld">
+        <div class="fs-num">🔬</div>
+        <div class="fs-text">Contexto de 100K+ tokens</div>
+      </div>
+    </div>
+    <div class="box-green" style="margin-top:.5em;">
+      ✅ Edge y cloud no se excluyen · son complementarios
+    </div>
+  </div>
+</div>
+```
+
+::: {.notes}
+"Ahora la parte honesta. Porque las charlas que solo muestran el lado bonito me parecen inútiles."
+"Uno: modelos de 100 mil millones de parámetros siguen necesitando datacenter. Edge AI es para modelos que caben razonablemente en un dispositivo."
+"Dos: la primera descarga son 2-3 gigabytes. Eso impacta el onboarding de tu app. ¿Cuándo descargas? ¿Con WiFi obligatorio? ¿Muestras progress? Trabajo extra que con una API no tendrías."
+"Tres: Swift para iOS todavía está en desarrollo. Si son devs de iOS y quieren el SDK nativo, todavía no está listo."
+"Cuatro: Raspberry Pi es funcional pero no para uso conversacional intensivo. 133 tokens por segundo están bien para procesamiento puntual."
+"Cinco: dispositivos con menos de 2 GB de RAM libre van a tener problemas."
+"¿Cuándo NO usar edge? Cuando necesitan razonamiento muy complejo con modelos enormes. Análisis masivo de datos en batch. Contextos de 100K+ tokens."
+"Edge y cloud no se excluyen. Son herramientas distintas para problemas distintos. El arte está en saber cuándo usar cada una."
+:::
+
+---
+
+## Recursos para empezar hoy
+
+```{=html}
+<div class="summary-grid" style="margin-top:.5em;">
+  <div class="sg-card fade-item" style="animation-delay:.1s;">
+    <div class="sgc-icon">📖</div>
+    <div class="sgc-title">Documentación oficial</div>
+    <div class="sgc-desc" style="font-family:var(--mono);color:var(--blue);">ai.google.dev/edge/litert-lm</div>
+  </div>
+  <div class="sg-card fade-item" style="animation-delay:.2s;">
+    <div class="sgc-icon">🤗</div>
+    <div class="sgc-title">Modelos listos para usar</div>
+    <div class="sgc-desc" style="font-family:var(--mono);color:var(--blue);">huggingface.co/litert-community</div>
+  </div>
+  <div class="sg-card fade-item" style="animation-delay:.3s;">
+    <div class="sgc-icon">⭐</div>
+    <div class="sgc-title">Código abierto en GitHub</div>
+    <div class="sgc-desc" style="font-family:var(--mono);color:var(--blue);">github.com/google-ai-edge/LiteRT-LM</div>
+  </div>
+  <div class="sg-card fade-item" style="animation-delay:.4s;">
+    <div class="sgc-icon">📱</div>
+    <div class="sgc-title">App demo interactiva</div>
+    <div class="sgc-desc" style="font-family:var(--mono);color:var(--blue);">Google AI Edge Gallery · Play Store / App Store</div>
+  </div>
+</div>
+```
+
+::: {.fragment .fade-up}
+```{=html}
+<div class="box-accent" style="margin-top:.7em;font-size:.9em;">
+  🚀 Primer paso: <code>pip install litert-lm</code> → demo en 5 minutos
+</div>
+```
+:::
+
+::: {.notes}
+"Para terminar, los cuatro recursos que necesitan tener abiertos esta tarde cuando lleguen a casa."
+
+"Documentación oficial en ai.google.dev/edge/litert-lm. Es buena documentación."
+
+"Modelos en huggingface.co/litert-community. Todos pre-convertidos, listos con una línea de código."
+
+"El repo en GitHub google-ai-edge/LiteRT-LM. Open source, pueden ver cómo está implementado."
+
+"Y Google AI Edge Gallery en Play Store y App Store. Que si siguieron mis instrucciones ya la tienen instalada."
+
+"(click) pip install litert-lm. Una línea. Cinco minutos para la primera inferencia local."
+
+TIMING: ~1 min
+:::
+
+---
+
+::: {style="text-align:center; padding: 3em 0;"}
+
+::: {.r-fit-text}
+¡Ahora a construir! 🚀
+:::
+
+[**Build with AI LATAM 2026**]{style="font-size:1.1em; color:var(--blue);"}
+
+blog.josephinoo.dev | @josephinoo
+
+[`pip install litert-lm`]{style="font-family:'JetBrains Mono',monospace; color:#1e8e3e; font-size:1.2em;"}
+
+[Preguntas 🙋]{.text-muted}
+
+:::
+
+::: {.notes}
+"Para cerrar, lo que quiero que se lleven de esta charla."
+"La IA en la nube no va a desaparecer. Para modelos enormes que necesitan hardware que no cabe en ningún dispositivo, la nube va a seguir siendo necesaria."
+"Pero para una clase enorme de aplicaciones reales — asistentes personales, herramientas de análisis privado, apps que funcionan offline, casos donde la privacidad es crítica — Gemma 4 con LiteRT-LM ya da calidad de producción. Hoy. No en el futuro. Hoy."
+"Y eso cambia fundamentalmente lo que es económicamente viable construir. Hace dos años, si querías un asistente offline en un celular necesitabas un equipo de ML, hardware especializado, meses de optimización y probablemente millones de dólares de inversión."
+"Hoy lo hacen con pip install litert-lm y una tarde de código."
+"Eso es democratización real de la IA. No el discurso, la realidad técnica."
+"¡Muchas gracias! Con mucho gusto respondo preguntas." 🙋
+:::
