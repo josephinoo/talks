@@ -86,27 +86,32 @@ jobs:
                 color: #a0aec0;
                 margin-top: 1rem;
               }
-              .grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-                gap: 2rem;
+              .list-container {
+                display: flex;
+                flex-direction: column;
+                gap: 1.5rem;
                 width: 100%;
-                max-width: 1100px;
+                max-width: 800px;
               }
-              .card {
+              .list-item {
                 background-color: var(--card-bg);
-                border-radius: 16px;
-                padding: 2.5rem 2rem;
+                border-radius: 12px;
+                padding: 2rem 2.5rem;
                 text-decoration: none;
                 color: var(--text-color);
-                transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+                transition: all 0.2s ease;
                 border: 1px solid rgba(255, 255, 255, 0.05);
                 display: flex;
                 flex-direction: column;
                 position: relative;
-                overflow: hidden;
               }
-              .card::before {
+              .list-item:hover {
+                transform: translateX(8px);
+                background-color: var(--card-hover);
+                border-color: rgba(99, 102, 241, 0.3);
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+              }
+              .list-item::before {
                 content: '';
                 position: absolute;
                 top: 0;
@@ -114,40 +119,29 @@ jobs:
                 width: 4px;
                 height: 100%;
                 background-color: var(--primary);
-                transform: scaleY(0);
-                transition: transform 0.3s ease;
-                transform-origin: bottom;
+                border-radius: 12px 0 0 12px;
+                opacity: 0;
+                transition: opacity 0.2s ease;
               }
-              .card:hover {
-                transform: translateY(-8px);
-                background-color: var(--card-hover);
-                box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
-                border-color: rgba(99, 102, 241, 0.3);
+              .list-item:hover::before {
+                opacity: 1;
               }
-              .card:hover::before {
-                transform: scaleY(1);
-              }
-              .card-title {
-                font-size: 1.75rem;
-                font-weight: 600;
+              .list-item-title {
+                font-size: 1.5rem;
+                font-weight: 700;
                 margin: 0 0 0.5rem 0;
+                color: #fff;
               }
-              .card-icon {
-                font-size: 3rem;
-                margin-bottom: 1.5rem;
-              }
-              .card-desc {
-                color: #cbd5e1;
-                font-size: 1rem;
+              .list-item-desc {
+                color: #a0aec0;
+                font-size: 1.05rem;
                 line-height: 1.6;
-                margin: 0;
-                flex-grow: 1;
+                margin: 0 0 1.5rem 0;
               }
-              .card-footer {
-                margin-top: 2rem;
+              .list-item-footer {
                 font-weight: 600;
                 color: #818cf8;
-                font-size: 0.95rem;
+                font-size: 0.9rem;
                 text-transform: uppercase;
                 letter-spacing: 1px;
                 display: flex;
@@ -155,9 +149,9 @@ jobs:
                 gap: 8px;
                 transition: gap 0.3s ease;
               }
-              .card:hover .card-footer {
-                gap: 12px;
+              .list-item:hover .list-item-footer {
                 color: #c084fc;
+                gap: 12px;
               }
               footer {
                 margin-top: auto;
@@ -173,7 +167,7 @@ jobs:
               <h1>Mis Charlas</h1>
               <p class="subtitle">Repositorio de presentaciones y diapositivas</p>
             </header>
-            <div class="grid">
+            <div class="list-container">
           EOF
           
           # Process each directory that isn't _site or .github
@@ -194,20 +188,31 @@ jobs:
                   fi
                   
                   # Copy any assets
-                  cp -r "$mod_dir"/*.png "$mod_dir"/*.jpg "$mod_dir"/*.jpeg "$mod_dir"/*.gif "$mod_dir"/*.svg "$mod_dir"/*.webp "$mod_dir"/*.mp4 "$mod_dir"/*.avif "$mod_dir"/*.css "$mod_dir"/*.scss "$mod_dir"/assets "_site/$mod_dir/" 2>/dev/null || true
+                  cp -r "$mod_dir"/*.png "$mod_dir"/*.jpg "$mod_dir"/*.jpeg "$mod_dir"/*.gif "$mod_dir"/*.svg "$mod_dir"/*.webp "$mod_dir"/*.mp4 "$mod_dir"/*.avif "$mod_dir"/*.css "$mod_dir"/*.scss "$mod_dir"/*.md "$mod_dir"/assets "_site/$mod_dir/" 2>/dev/null || true
                   
                   # Create a friendly title from directory name (capitalize first letter of each word)
                   mod_title=$(echo "$mod_dir" | tr '-' ' ' | awk '{for(i=1;i<=NF;i++)sub(/./,toupper(substr($i,1,1)),$i)}1')
+                  desc="Presentación de Quarto y diapositivas"
                   
-                  icon="🎙️"
-                  desc="Presentación: $mod_title"
+                  # Check if info.md exists to override title and description
+                  if [ -f "$mod_dir/info.md" ]; then
+                    # Leer la primera línea no vacía como título (removiendo # de Markdown)
+                    mod_title=$(grep -v '^[[:space:]]*$' "$mod_dir/info.md" | head -n 1 | sed 's/^#*[[:space:]]*//')
+                    
+                    # Leer desde la segunda línea no vacía en adelante como descripción
+                    parsed_desc=$(grep -v '^[[:space:]]*$' "$mod_dir/info.md" | tail -n +2 | tr '\n' ' ' | sed 's/"/\&quot;/g')
+                    
+                    # Si hay descripción, la usamos
+                    if [ ! -z "$parsed_desc" ]; then
+                      desc="$parsed_desc"
+                    fi
+                  fi
                   
                   cat <<EOF >> _site/index.html
-              <a href="$mod_dir/" class="card">
-                <div class="card-icon">$icon</div>
-                <h2 class="card-title">$mod_title</h2>
-                <p class="card-desc">$desc</p>
-                <div class="card-footer">Ver Charla <span aria-hidden="true">→</span></div>
+              <a href="$mod_dir/" class="list-item">
+                <h2 class="list-item-title">$mod_title</h2>
+                <p class="list-item-desc">$desc</p>
+                <div class="list-item-footer">Ver Charla <span aria-hidden="true">→</span></div>
               </a>
           EOF
                   
